@@ -27,6 +27,24 @@ function replyFor(message) {
   return "Welcome to Royal Roots Trading & Co. I can help with product information, quotations, availability, delivery, order updates and support. What product or service do you need?";
 }
 
+// Email notification to the sales inbox (FormSubmit). Returns true only if the service accepted it.
+async function emailLead(lead) {
+  try {
+    const body = { _subject: "New enquiry: " + (lead.product || "General") + " - " + lead.customer_name,
+      _cc: "Royalrootstrading@outlook.com", _template: "table", _captcha: "false" };
+    const fields = { Name: "customer_name", Company: "company_name", Phone: "phone", email: "email", Product: "product",
+      Quantity: "quantity", "Delivery location": "delivery_location", Requirement: "comments", Source: "channel" };
+    for (const [label, key] of Object.entries(fields)) if (lead[key]) body[label] = lead[key];
+    const r = await fetch("https://formsubmit.co/ajax/Royalrootstrading@gmail.com", { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    return r.ok && String(j.success) === "true";
+  } catch (err) {
+    console.warn("Enquiry email notification failed", err);
+    return false;
+  }
+}
+
 async function saveLead(data, channel = "website") {
   if (!sb) throw new Error("Enquiry service is not configured.");
   const payload = {
@@ -46,8 +64,13 @@ async function saveLead(data, channel = "website") {
   };
   if (payload.customer_name.length < 2 || payload.phone.replace(/\D/g, "").length < 7 || !payload.delivery_location)
     throw new Error("Please provide your name, valid phone number and delivery location.");
-  const { error } = await sb.from("customer_enquiries").insert(payload);
-  if (error) throw error;
+  const [saved, emailed] = await Promise.all([
+    sb.from("customer_enquiries").insert(payload).then(r => r, error => ({ error })),
+    emailLead(payload)
+  ]);
+  // The enquiry counts as received if either the register or the email got it.
+  if (saved.error && !emailed) throw saved.error;
+  if (saved.error) console.warn("Enquiry emailed but not saved to the register", saved.error);
   return true;
 }
 
