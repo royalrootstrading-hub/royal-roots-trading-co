@@ -46,9 +46,9 @@ async function saveLead(data, channel = "website") {
   };
   if (payload.customer_name.length < 2 || payload.phone.replace(/\D/g, "").length < 7 || !payload.delivery_location)
     throw new Error("Please provide your name, valid phone number and delivery location.");
-  const { data: row, error } = await sb.from("customer_enquiries").insert(payload).select("id").single();
+  const { error } = await sb.from("customer_enquiries").insert(payload);
   if (error) throw error;
-  return row;
+  return true;
 }
 
 // Store website form enquiries in the shared database. Capture phase prevents the old email-only handler
