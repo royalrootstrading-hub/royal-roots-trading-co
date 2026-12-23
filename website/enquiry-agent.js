@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 const cfg = window.SUPABASE_URL && window.SUPABASE_ANON_KEY;
 if (!cfg) console.warn("Royal Roots enquiry system: Supabase configuration is missing.");
 const sb = cfg ? createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
-const PHONE = "918688475976";
+const PHONE = "917799187189";
 const $ = (id) => document.getElementById(id);
 const clean = (v) => String(v || "").trim();
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -23,7 +23,7 @@ function replyFor(message) {
   if (/product|board|rapicon|wall|ceiling|plank|panel|floor|birla/.test(q))
     return "Royal Roots supplies building-material solutions including Rapicon walls and partitions, cement wood planks, designer ceiling boards, 2×2 grid ceilings, heavy-duty boards, infill dry walls, panelling, steel buildings and mezzanine flooring. Tell us the product, size or thickness and quantity for guidance.";
   if (/where|address|location|visit|contact|phone|email|company|about|who/.test(q))
-    return "Royal Roots Trading & Co. is at 2-24/1 Padma Nagar, Karimnagar, Telangana 505001, India. Call or WhatsApp +91 86884 75976, or email Royalrootstrading@gmail.com.";
+    return "Royal Roots Trading & Co. is at 2-24/1 Padma Nagar, Karimnagar, Telangana 505001, India. Call or WhatsApp +91 77991 87189, or email Royalrootstrading@gmail.com.";
   return "Welcome to Royal Roots Trading & Co. I can help with product information, quotations, availability, delivery, order updates and support. What product or service do you need?";
 }
 
@@ -92,7 +92,7 @@ document.addEventListener("submit", async (event) => {
     form.reset();
   } catch (err) {
     console.error("Could not save Royal Roots enquiry", err);
-    if (msg) { msg.className = "err"; msg.textContent = "We could not record the enquiry. Please WhatsApp +91 86884 75976 or email Royalrootstrading@gmail.com."; }
+    if (msg) { msg.className = "err"; msg.textContent = "We could not record the enquiry. Please WhatsApp +91 77991 87189 or email Royalrootstrading@gmail.com."; }
   } finally { if (btn) btn.disabled = false; }
 }, true);
 
@@ -148,7 +148,7 @@ document.addEventListener("click", (event) => {
     const form=$("rr-chat-form");const d=Object.fromEntries(new FormData(form).entries());
     const button=$("rr-chat-submit");button.disabled=true;button.textContent="Sending…";
     try{await saveLead(d,"website");add("Thank you. Your enquiry has been recorded for our sales team. We will contact you after checking the details.","bot");form.reset();}
-    catch(err){add(err.message||"We could not save this enquiry. Please WhatsApp +91 86884 75976.","bot");}
+    catch(err){add(err.message||"We could not save this enquiry. Please WhatsApp +91 77991 87189.","bot");}
     finally{button.disabled=false;button.textContent="Send enquiry to sales team";}
   });
 })();

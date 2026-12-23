@@ -88,7 +88,7 @@ export function applyCms(d,data){
   if(parts.length===1&&parts[0].replace(/\D/g,"").length===20){const g=parts[0].replace(/\D/g,"");parts=[g.slice(0,10),g.slice(10)]}
   const nums=[...new Set(parts.map(norm).filter(n=>/^\d{7,15}$/.test(n)))];
   if(nums.length){
-   const wa=txt(s.whatsapp).replace(/\D/g,"");const waN=wa?(wa.length===10?"91"+wa:wa):nums[0];
+   const waN="917799187189"; /* chosen WhatsApp number */
    d.defaultView?.rrSetPhone?.(waN);
    d.defaultView?.rrSetPhones?.(nums);
    const show=n=>n.length===12&&n.startsWith("91")?"+91 "+n.slice(2,7)+" "+n.slice(7):"+"+n;
