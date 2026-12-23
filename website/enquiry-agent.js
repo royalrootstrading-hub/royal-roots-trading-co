@@ -107,29 +107,30 @@ document.addEventListener("click", (event) => {
   }
 }, true);
 
-// Lightweight website chat: deterministic answers only; it does not invent prices, stock or delivery promises.
+// Public AI customer chat. The API key stays in Supabase Edge Function Secrets.
 (function mountChat() {
   if (!document.body || $("rr-chat-launch")) return;
   const style = document.createElement("style");
   style.textContent = `
   #rr-chat-launch{position:fixed;right:18px;bottom:82px;z-index:90;border:0;border-radius:999px;background:#0b3a82;color:#fff;padding:14px 20px;font:700 15px system-ui;box-shadow:0 5px 22px #0004;cursor:pointer}
-  #rr-chat{position:fixed;right:18px;bottom:140px;z-index:91;width:min(370px,calc(100vw - 28px));max-height:min(75vh,650px);display:none;flex-direction:column;background:#fff;color:#10213d;border:1px solid #d7deea;border-radius:14px;box-shadow:0 16px 50px #0004;overflow:hidden;font:14px/1.45 system-ui}
+  #rr-chat{position:fixed;right:18px;bottom:140px;z-index:91;width:min(370px,calc(100vw - 28px));max-height:min(78vh,680px);display:none;flex-direction:column;background:#fff;color:#10213d;border:1px solid #d7deea;border-radius:14px;box-shadow:0 16px 50px #0004;overflow:hidden;font:14px/1.45 system-ui}
   #rr-chat.open{display:flex}#rr-chat header{position:static;background:#0b3a82;color:#fff;padding:14px;display:flex;justify-content:space-between;align-items:center;border:0}
   #rr-chat header button{background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer}
-  #rr-chat-log{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:9px;min-height:100px}
-  .rr-bubble{padding:10px 12px;border-radius:12px;max-width:92%;white-space:pre-wrap}.rr-bot{background:#edf2fa;align-self:flex-start}.rr-user{background:#0b3a82;color:#fff;align-self:flex-end}
-  #rr-chat-form{border-top:1px solid #e1e6ef;padding:12px;display:grid;gap:8px}
+  #rr-chat-log{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:9px;min-height:110px;flex:1}
+  .rr-bubble{padding:10px 12px;border-radius:12px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}.rr-bot{background:#edf2fa;align-self:flex-start}.rr-user{background:#0b3a82;color:#fff;align-self:flex-end}
+  #rr-chat-form{border-top:1px solid #e1e6ef;padding:12px;display:grid;gap:8px;max-height:52%;overflow:auto}
   #rr-chat-form input,#rr-chat-form textarea{width:100%;padding:9px;border:1px solid #ccd5e3;border-radius:7px;font:14px system-ui}
   #rr-chat-form textarea{min-height:55px}#rr-chat-form button{background:#c9a227;color:#061a3d;border:0;border-radius:7px;padding:10px;font-weight:700;cursor:pointer}
-  #rr-chat-form small{color:#59677d}`;
+  #rr-chat-form button:disabled{opacity:.55;cursor:wait}#rr-chat-form small{color:#59677d}
+  `;
   document.head.append(style);
   const launch = document.createElement("button");
   launch.id = "rr-chat-launch"; launch.type = "button"; launch.textContent = "Chat with us";
-  const panel = document.createElement("section"); panel.id = "rr-chat"; panel.setAttribute("aria-label","Royal Roots Customer Care");
-  panel.innerHTML = `<header><strong>Royal Roots Customer Care</strong><button type="button" id="rr-chat-close" aria-label="Close chat">×</button></header>
-    <div id="rr-chat-log" aria-live="polite"><div class="rr-bubble rr-bot">Welcome to Royal Roots Trading. How may I assist you today? Ask about products, quotations, delivery or support.</div></div>
-    <form id="rr-chat-form"><input id="rr-chat-message" placeholder="Type your question…" maxlength="500" aria-label="Your question"><button type="submit">Send message</button>
-    <small>Need a quotation? Submit your contact details below.</small>
+  const panel = document.createElement("section"); panel.id = "rr-chat"; panel.setAttribute("aria-label","Royal Roots AI Customer Care");
+  panel.innerHTML = `<header><strong>Royal Roots AI Customer Care</strong><button type="button" id="rr-chat-close" aria-label="Close chat">×</button></header>
+    <div id="rr-chat-log" aria-live="polite"><div class="rr-bubble rr-bot">Hello! Welcome to Royal Roots Trading & Co. I'm your AI customer assistant. Ask me about our building materials, product options or how to request a quotation.</div></div>
+    <form id="rr-chat-form"><input id="rr-chat-message" placeholder="Ask your question…" maxlength="1500" aria-label="Your question" autocomplete="off"><button type="submit" id="rr-chat-send">Send message</button>
+    <small>For a quotation, share your contact details below. Our sales team confirms prices, stock and delivery.</small>
     <input name="name" placeholder="Customer name *" required minlength="2">
     <input name="phone" placeholder="Phone / WhatsApp *" required>
     <input name="email" type="email" placeholder="Email (optional)">
@@ -139,15 +140,34 @@ document.addEventListener("click", (event) => {
     <textarea name="comments" placeholder="Size, thickness, delivery date or other details"></textarea>
     <button type="button" id="rr-chat-submit">Send enquiry to sales team</button></form>`;
   document.body.append(launch,panel);
-  const log = $("rr-chat-log");
-  const add = (txt, who) => { const b=document.createElement("div"); b.className="rr-bubble "+(who==="user"?"rr-user":"rr-bot"); b.textContent=txt; log.append(b); log.scrollTop=log.scrollHeight; };
-  launch.addEventListener("click",()=>panel.classList.toggle("open"));
+  const log = $("rr-chat-log"), history = [];
+  const add = (txt, who) => { const b=document.createElement("div"); b.className="rr-bubble "+(who==="user"?"rr-user":"rr-bot"); b.textContent=txt; log.append(b); log.scrollTop=log.scrollHeight; return b; };
+  launch.addEventListener("click",()=>{panel.classList.toggle("open");if(panel.classList.contains("open"))$("rr-chat-message").focus();});
   $("rr-chat-close").addEventListener("click",()=>panel.classList.remove("open"));
-  $("rr-chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("rr-chat-message");const q=clean(input.value);if(!q)return;add(q,"user");add(replyFor(q),"bot");input.value="";});
+  $("rr-chat-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const input=$("rr-chat-message"), q=clean(input.value), button=$("rr-chat-send");
+    if(!q||button.disabled)return;
+    if(!window.SUPABASE_URL||!window.SUPABASE_ANON_KEY){add("Chat is temporarily unavailable. Please WhatsApp +91 77991 87189.","bot");return;}
+    add(q,"user");history.push({role:"user",content:q});input.value="";button.disabled=true;button.textContent="Thinking…";
+    const pending=add("Preparing a reply…","bot");
+    try{
+      const response=await fetch(window.SUPABASE_URL+"/functions/v1/royal-roots-customer-chat",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","apikey":window.SUPABASE_ANON_KEY},
+        body:JSON.stringify({messages:history.slice(-8)})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"Chat is temporarily unavailable.");
+      if(!data.answer)throw new Error("No reply was returned. Please try again.");
+      pending.textContent=data.answer;history.push({role:"assistant",content:data.answer});
+    }catch(err){pending.textContent=(err.message||"Chat is temporarily unavailable.")+" You can also WhatsApp +91 77991 87189.";}
+    finally{button.disabled=false;button.textContent="Send message";input.focus();log.scrollTop=log.scrollHeight;}
+  });
   $("rr-chat-submit").addEventListener("click",async()=>{
-    const form=$("rr-chat-form");const d=Object.fromEntries(new FormData(form).entries());
+    const form=$("rr-chat-form"), d=Object.fromEntries(new FormData(form).entries());
     const button=$("rr-chat-submit");button.disabled=true;button.textContent="Sending…";
-    try{await saveLead(d,"website");add("Thank you. Your enquiry has been recorded for our sales team. We will contact you after checking the details.","bot");form.reset();}
+    try{await saveLead(d,"website_ai_chat");add("Thank you. Your enquiry has been recorded for our sales team. They will review it and contact you.","bot");form.reset();}
     catch(err){add(err.message||"We could not save this enquiry. Please WhatsApp +91 77991 87189.","bot");}
     finally{button.disabled=false;button.textContent="Send enquiry to sales team";}
   });
