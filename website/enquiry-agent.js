@@ -65,7 +65,9 @@ async function saveLead(data, channel = "website") {
   if (payload.customer_name.length < 2 || payload.phone.replace(/\D/g, "").length < 7 || !payload.delivery_location)
     throw new Error("Please provide your name, valid phone number and delivery location.");
   const [saved, emailed] = await Promise.all([
-    sb.from("customer_enquiries").insert(payload).then(r => r, error => ({ error })),
+    window.RREnquiry
+      ? window.RREnquiry.send(payload).then(ok => ok ? {} : { error: new Error("Saved on this device; will be sent automatically.") })
+      : sb.from("customer_enquiries").insert(payload).then(r => r, error => ({ error })),
     emailLead(payload)
   ]);
   // The enquiry counts as received if either the register or the email got it.
